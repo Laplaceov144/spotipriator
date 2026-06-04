@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spotify Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #222222;
+    --accent: #1DB954;
+    --accent-dim: #158a3e;
+    --text: #f0f0f0;
+    --muted: #555;
+    --error: #ff4d4d;
+    --radius: 4px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(29,185,84,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 50% at 10% 90%, rgba(29,185,84,0.04) 0%, transparent 60%);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 540px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 0.4rem;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .credentials {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    transition: border-color 0.2s;
+  }
+
+  .credentials:focus-within {
+    border-color: #333;
+  }
+
+  .cred-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .field label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], input[type="password"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    padding: 0.6rem 0.75rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus {
+    border-color: var(--accent-dim);
+  }
+
+  .url-area {
+    margin-bottom: 1.25rem;
+  }
+
+  .url-input-wrap {
+    position: relative;
+  }
+
+  .url-input-wrap input {
+    padding-right: 2.5rem;
+  }
+
+  .clear-btn {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0;
+    display: none;
+  }
+
+  .clear-btn.visible { display: block; }
+
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .type-badge.track { background: rgba(29,185,84,0.12); color: var(--accent); opacity: 1; }
+  .type-badge.playlist { background: rgba(100,149,237,0.12); color: #6495ed; opacity: 1; }
+  .type-badge.invalid { background: rgba(255,77,77,0.1); color: var(--error); opacity: 1; }
+
+  .download-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .download-btn:hover:not(:disabled) { background: #22d45f; }
+  .download-btn:active:not(:disabled) { transform: scale(0.99); }
+  .download-btn:disabled {
+    background: #1a3d27;
+    color: #2d6642;
+    cursor: not-allowed;
+  }
+
+  .progress-area {
+    margin-top: 1.25rem;
+    display: none;
+  }
+
+  .progress-area.visible { display: block; }
+
+  .progress-bar-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.3s;
+    border-radius: 1px;
+  }
+
+  .progress-bar-fill.indeterminate {
+    width: 40%;
+    animation: indeterminate 1.2s ease-in-out infinite;
+  }
+
+  @keyframes indeterminate {
+    0% { transform: translateX(-200%); }
+    100% { transform: translateX(400%); }
+  }
+
+  .status-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .message {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    font-size: 0.82rem;
+    display: none;
+  }
+
+  .message.visible { display: block; }
+  .message.success { background: rgba(29,185,84,0.08); border: 1px solid rgba(29,185,84,0.2); color: #4ade80; }
+  .message.error { background: rgba(255,77,77,0.08); border: 1px solid rgba(255,77,77,0.2); color: var(--error); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .toggle-secret {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.05em;
+    padding: 0;
+    margin-top: 0.3rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .toggle-secret:hover { color: var(--text); }
+
+  .hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    line-height: 1.5;
+  }
+
+  .hint a {
+    color: var(--accent-dim);
+    text-decoration: none;
+  }
+
+  .hint a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">&#9654; Spotify</div>
+  <h1>Downloader</h1>
+  <p class="subtitle">Pobierz utwór lub playlistę jako MP3</p>
+
+  <div class="credentials">
+    <div class="section-label">Klucze Spotify API</div>
+    <div class="cred-row">
+      <div class="field">
+        <label>Client ID</label>
+        <input type="text" id="clientId" placeholder="Wklej Client ID…" autocomplete="off" spellcheck="false"/>
+      </div>
+      <div class="field">
+        <label>Client Secret</label>
+        <input type="password" id="clientSecret" placeholder="Wklej Client Secret…" autocomplete="off" spellcheck="false"/>
+        <button class="toggle-secret" onclick="toggleSecret()">pokaż</button>
+      </div>
+    </div>
+    <p class="hint">Utwórz aplikację na <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a>, aby uzyskać klucze.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="url-area">
+    <div class="section-label">Link Spotify</div>
+    <div class="url-input-wrap">
+      <input type="text" id="spotifyUrl" placeholder="https://open.spotify.com/track/… lub /playlist/…" spellcheck="false" oninput="onUrlInput(this.value)"/>
+      <button class="clear-btn" id="clearBtn" onclick="clearUrl()">✕</button>
+    </div>
+    <div class="type-badge" id="typeBadge"></div>
+  </div>
+
+  <button class="download-btn" id="downloadBtn" onclick="startDownload()" disabled>
+    Pobierz
+  </button>
+
+  <div class="progress-area" id="progressArea">
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill indeterminate" id="progressFill"></div>
+    </div>
+    <div class="status-text" id="statusText">Przetwarzanie…</div>
+  </div>
+
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+  let detectedType = null;
+
+  function toggleSecret() {
+    const el = document.getElementById('clientSecret');
+    const btn = document.querySelector('.toggle-secret');
+    if (el.type === 'password') {
+      el.type = 'text';
+      btn.textContent = 'ukryj';
+    } else {
+      el.type = 'password';
+      btn.textContent = 'pokaż';
+    }
+  }
+
+  function detectType(url) {
+    if (/spotify\.com\/track\/[A-Za-z0-9]+/.test(url)) return 'track';
+    if (/spotify\.com\/playlist\/[A-Za-z0-9]+/.test(url)) return 'playlist';
+    if (url.trim().length > 10) return 'invalid';
+    return null;
+  }
+
+  function onUrlInput(val) {
+    const clearBtn = document.getElementById('clearBtn');
+    const badge = document.getElementById('typeBadge');
+    clearBtn.classList.toggle('visible', val.length > 0);
+
+    detectedType = detectType(val);
+
+    badge.className = 'type-badge';
+    if (detectedType === 'track') {
+      badge.classList.add('track');
+      badge.textContent = '♪ Utwór';
+    } else if (detectedType === 'playlist') {
+      badge.classList.add('playlist');
+      badge.textContent = '≡ Playlista';
+    } else if (detectedType === 'invalid') {
+      badge.classList.add('invalid');
+      badge.textContent = '✕ Nieprawidłowy link';
+    }
+
+    updateButton();
+  }
+
+  function updateButton() {
+    const id = document.getElementById('clientId').value.trim();
+    const secret = document.getElementById('clientSecret').value.trim();
+    const url = document.getElementById('spotifyUrl').value.trim();
+    const btn = document.getElementById('downloadBtn');
+    btn.disabled = !(id && secret && (detectedType === 'track' || detectedType === 'playlist'));
+  }
+
+  document.getElementById('clientId').addEventListener('input', updateButton);
+  document.getElementById('clientSecret').addEventListener('input', updateButton);
+
+  function clearUrl() {
+    document.getElementById('spotifyUrl').value = '';
+    document.getElementById('clearBtn').classList.remove('visible');
+    document.getElementById('typeBadge').className = 'type-badge';
+    detectedType = null;
+    updateButton();
+  }
+
+  function showMessage(text, type) {
+    const el = document.getElementById('message');
+    el.textContent = text;
+    el.className = `message visible ${type}`;
+  }
+
+  function setStatus(text) {
+    document.getElementById('statusText').textContent = text;
+  }
+
+  async function startDownload() {
+    const clientId = document.getElementById('clientId').value.trim();
+    const clientSecret = document.getElementById('clientSecret').value.trim();
+    const spotifyUrl = document.getElementById('spotifyUrl').value.trim();
+    const btn = document.getElementById('downloadBtn');
+    const progressArea = document.getElementById('progressArea');
+    const msgEl = document.getElementById('message');
+
+    btn.disabled = true;
+    progressArea.classList.add('visible');
+    msgEl.className = 'message';
+    setStatus(detectedType === 'playlist' ? 'Pobieranie playlisty — może chwilę potrwać…' : 'Szukanie i pobieranie utworu…');
+
+    const endpoint = detectedType === 'playlist' ? '/download/playlist' : '/download/track';
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, spotify_url: spotifyUrl })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ detail: 'Nieznany błąd' }));
+        throw new Error(err.detail || `HTTP ${response.status}`);
+      }
+
+      setStatus('Pobieranie pliku…');
+
+      const blob = await response.blob();
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="(.+?)"/);
+      const filename = match ? match[1] : (detectedType === 'playlist' ? 'playlista.zip' : 'track.mp3');
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      setStatus('Gotowe!');
+      document.getElementById('progressFill').classList.remove('indeterminate');
+      document.getElementById('progressFill').style.width = '100%';
+      showMessage(`✓ Pobrano: ${filename}`, 'success');
+    } catch (e) {
+      progressArea.classList.remove('visible');
+      showMessage(`Błąd: ${e.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      updateButton();
+    }
+  }
+</script>
+</body>
+</html>
